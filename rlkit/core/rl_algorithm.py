@@ -140,6 +140,12 @@ class BaseRLAlgorithm(object, metaclass=abc.ABCMeta):
         self.writer.add_scalar(
                 'losses/q2', self.trainer.get_diagnostics()['QF2 Loss'], epoch)
         self.writer.add_scalar(
+                'losses/q1values', self.trainer.get_diagnostics()['Q1 Predictions Mean'], epoch)
+        self.writer.add_scalar(
+                'losses/q2values', self.trainer.get_diagnostics()['Q2 Predictions Mean'], epoch)
+        self.writer.add_scalar(
+                'losses/qtargetvalues', self.trainer.get_diagnostics()['Q Targets Mean'], epoch)
+        self.writer.add_scalar(
                 'losses/policy', self.trainer.get_diagnostics()['Raw Policy Loss'], epoch)
         self.writer.add_scalar(
                 'losses/logpi', self.trainer.get_diagnostics()['Log Pi'], epoch)
