@@ -13,24 +13,15 @@ def get_obs_preprocessor(observation_key, additional_keys, desired_goal_key):
 
 def create_blank_image_directories(save_folder, epoch):
     eval_blank_path = f"{save_folder}/epochs/{epoch}/eval_images_blank"
-    try:
-        os.makedirs(eval_blank_path)
-    except:
-        print("blank image folders existed already")
+    os.makedirs(eval_blank_path, exist_ok=True)
 
 def create_real_corner_image_directories(save_folder, epoch):
     real_corners_path = f"{save_folder}/epochs/{epoch}/real_corners_prediction"
-    try:
-        os.makedirs(real_corners_path)
-    except:
-        print("real image folders existed already")
+    os.makedirs(real_corners_path, exist_ok=True)
 
 def create_real_corner_image_dump_directories(save_folder, prefix, epoch):
     real_corners_path = f"{save_folder}/epochs/{epoch}/real_corners_dump/{prefix}"
-    try:
-        os.makedirs(real_corners_path)
-    except:
-        print(prefix, "dump folders existed already")
+    os.makedirs(real_corners_path, exist_ok=True)
 
 def save_blank_images(env, save_folder, epoch, step_number, aux_output):
     corner_image, eval_image, cnn_color_image_full, cnn_color_image, cnn_image = env.capture_images(aux_output)
@@ -42,21 +33,16 @@ def create_regular_image_directories(save_folder, prefix, epoch):
     cnn_color_full_path = f"{save_folder}/epochs/{epoch}/{prefix}/cnn_color_full_images"
     corners_path = f"{save_folder}/epochs/{epoch}/{prefix}/corners_images"
     eval_path = f"{save_folder}/epochs/{epoch}/{prefix}/eval_images"
-    try:
-        os.makedirs(cnn_path)
-        os.makedirs(cnn_color_path)
-        os.makedirs(cnn_color_full_path)
-        os.makedirs(corners_path)
-        os.makedirs(eval_path)
-    except:
-        print("regular folders existed already", prefix, epoch)
+    os.makedirs(cnn_path, exist_ok=True)
+    os.makedirs(cnn_color_path, exist_ok=True)
+    os.makedirs(cnn_color_full_path, exist_ok=True)
+    os.makedirs(corners_path, exist_ok=True)
+    os.makedirs(eval_path, exist_ok=True)
+
 
 def create_base_epoch_directory(save_folder, epoch):
     base_path = f"{save_folder}/epochs/{epoch}"
-    try:
-        os.makedirs(base_path)
-    except:
-        print("base epoch folders existed already")
+    os.makedirs(base_path, exist_ok=True)
 
 def save_regular_images(env, save_folder, prefix, epoch, step_number, aux_output):
     corner_image, eval_image, cnn_color_image_full, cnn_color_image, cnn_image = env.capture_images(aux_output)

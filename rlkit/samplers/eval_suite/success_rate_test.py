@@ -27,36 +27,32 @@ class SuccessRateTest(EvalTest):
         if save_images:
             create_regular_image_directories(self.base_save_folder, self.name, self.epoch)
             blurred_path = f"{self.base_save_folder}/epochs/{self.epoch}/{self.name}/blurred_cnn"
-            try:
-                os.makedirs(blurred_path)
-            except:
-                print("blurred folders existed already")
+            os.makedirs(blurred_path, exist_ok=True)
 
     
-        path_length = 0
-
-        self.env.randomization_kwargs['cloth_type'] = self.name
-        self.env.randomize_xml_model()
-        
+        path_length = 0      
         o = self.env.reset()
         d = False
         success = False
         while path_length < self.max_path_length:
             o_for_agent = self.obs_preprocessor(o)
-            a, agent_info, aux_output = self.policy.get_action(o_for_agent)
+            a, _, aux_output = self.policy.get_action(o_for_agent)
 
-            image = o['image']
-            if self.save_blurred_images and save_images:
+            if 'image' in o.keys() and self.save_blurred_images and save_images:
+                image = o['image']
                 image = image.reshape((-1, 100, 100))*255
                 cv2.imwrite(f"{self.base_save_folder}/epochs/{self.epoch}/{self.name}/blurred_cnn/{str(path_length).zfill(3)}.png", image[0])
 
 
             if save_images:
-                save_regular_images(self.env, self.base_save_folder, self.name, self.epoch, path_length, aux_output[:,:-1])
-            trajectory_log = trajectory_log.append(
-                    self.env.get_trajectory_log_entry(), ignore_index=True)
+                save_regular_images(self.env, self.base_save_folder, self.name, self.epoch, path_length, aux_output)
 
-            next_o, r, d, env_info = self.env.step(copy.deepcopy(a), copy.deepcopy(aux_output[0]))
+            next_o, r, d, env_info = self.env.step(copy.deepcopy(a))
+
+            trajectory_log_entry = self.env.get_trajectory_log_entry()
+            trajectory_log_entry["is_success"] = env_info['is_success']
+            trajectory_log = trajectory_log.append(trajectory_log_entry, ignore_index=True)
+            
             path_length += 1
             if env_info['is_success']:
                 success = True
@@ -65,8 +61,9 @@ class SuccessRateTest(EvalTest):
                 break
             o = next_o
 
-        trajectory_log.to_csv(f"{self.base_save_folder}/epochs/{self.epoch}/trajectory.csv")
-        trajectory_log['raw_action'].to_csv(f"{self.base_save_folder}/epochs/{self.epoch}/executable_raw_actions.csv")
+        trajectory_log.to_csv(f"{self.base_save_folder}/epochs/{self.epoch}/{eval_number}_{self.name}_trajectory.csv")
+        raw_actions = np.stack(trajectory_log['raw_action'].values)
+        np.savetxt(f"{self.base_save_folder}/epochs/{self.epoch}/{eval_number}_{self.name}_executable_raw_actions.csv", raw_actions, delimiter=",", fmt='%f')
         corner_distances = np.linalg.norm(next_o['achieved_goal']-next_o['desired_goal'])
 
         score_dict = {"corner_distance": corner_distances, "success_rate":0.0, "corner_0": 0.0, "corner_1": 0.0, "corner_2": 0.0, "corner_3": 0.0}

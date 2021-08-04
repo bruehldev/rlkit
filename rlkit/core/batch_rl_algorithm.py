@@ -109,9 +109,6 @@ class BatchRLAlgorithm(BaseRLAlgorithm, metaclass=abc.ABCMeta):
         self.eval_suite = eval_suite
 
     def _train(self):
-        #tracemalloc.start()
-        #current_memory_snapshot = tracemalloc.take_snapshot()
-        #first_memory_snapshot = copy.deepcopy(current_memory_snapshot)
         self.training_mode(True)
         if self.num_pre_demos > 0:
             print(f"Collecting {self.num_pre_demoers*self.num_pre_demos*self.max_path_length} demo steps")
@@ -143,31 +140,6 @@ class BatchRLAlgorithm(BaseRLAlgorithm, metaclass=abc.ABCMeta):
             self.training_mode(True) 
             for cycle in range(self.num_train_loops_per_epoch):
                 print("Cycle", cycle, epoch)
-                #print("\n")
-                #print("MEM USAGE", bytes2GB(self.process.memory_info().rss), "GB")
-                #print("\n")
-                #
-                
-                '''
-                if epoch % 10 == 0:
-                    new_memory_snapshot = tracemalloc.take_snapshot()
-                    display_top(new_memory_snapshot, limit=30)
-                    top_stats_current = new_memory_snapshot.compare_to(current_memory_snapshot, 'traceback')
-                    top_stats_first = new_memory_snapshot.compare_to(first_memory_snapshot, 'traceback')
-
-                    
-                    print("[ Top 30 differences to current ]")
-                    for stat in top_stats_current[:30]:
-                        print(stat)
-           
-                    print("[ Top 10 differences to first ]")
-                    for stat in top_stats_first[:10]:
-                        print(stat)
-                
-                
-
-                    current_memory_snapshot = new_memory_snapshot
-                '''
                 start_cycle = time.time()
                 
                 new_expl_paths = self.expl_data_collector.collect_new_paths(
@@ -180,6 +152,7 @@ class BatchRLAlgorithm(BaseRLAlgorithm, metaclass=abc.ABCMeta):
                 collection_time = collection_done - start_cycle
 
                 self.replay_buffer.add_paths(new_expl_paths)
+                self.replay_buffer.update_obs_mean_std()
                 print("Took to collect:", collection_time, "buffer size:", self.replay_buffer._size)
                 train_start = time.time()
 

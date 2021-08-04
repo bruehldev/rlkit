@@ -42,7 +42,7 @@ def vec_env_rollout(
 
     while path_length < max_path_length:
         o_for_agent = preprocess_obs_for_policy_fn(o)
-        a, aux = agent.get_actions(o_for_agent, **get_action_kwargs)
+        a, _ = agent.get_actions(o_for_agent, **get_action_kwargs)
         agent_info = [{} for _ in range(processes)]
 
         if use_demos:
@@ -54,7 +54,7 @@ def vec_env_rollout(
             delta = np.clip(delta/demo_divider, -1, 1)
             a[:num_demoers] = delta
             
-        next_o, r, d, env_info = env.step(copy.deepcopy(a), copy.deepcopy(aux))
+        next_o, r, d, env_info = env.step(copy.deepcopy(a))
         for idx, path_dict in enumerate(paths):
             if not idx in done_indices:
                 if d[idx]:

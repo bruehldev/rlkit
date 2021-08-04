@@ -66,13 +66,15 @@ class FutureObsDictRelabelingBuffer(ReplayBuffer):
             self._action_dim = action_space.low.size
 
         self._actions = np.zeros((max_size, self._action_dim))
-        self._control_penalties = np.zeros((max_size, 1))
         self._corner_positions = np.zeros((max_size, 8))
         # self._terminals[i] = a terminal was received at time i
         self._terminals = np.zeros((max_size, 1), dtype='uint8')
         # self._obs[key][i] is the value of observation[key] at time i
         self._obs = {}
         self._next_obs = {}
+
+        self.obs_mean = 0
+        self.obs_std = 0
 
         for key in self.ob_keys_to_save + internal_keys:
             assert key in self.ob_spaces, "Key not found in the observation space: %s" % key
@@ -104,13 +106,17 @@ class FutureObsDictRelabelingBuffer(ReplayBuffer):
                    next_observation, **kwargs):
         raise NotImplementedError("Only use add_path")
 
+    def update_obs_mean_std(self):
+        self.obs_mean = np.mean(self._obs["observation"][:self._size], axis=0)
+        self.obs_std = np.std(self._obs["observation"][:self._size], axis=0)
+
+
+
     def add_path(self, path):
         obs = path["observations"]
         actions = path["actions"]
         next_obs = path["next_observations"]
         terminals = path["terminals"]
-        control_penalties = np.array([info['control_penalty']
-                                      for info in path['env_infos']])
         corner_positions = np.array([info['corner_positions']
                                       for info in path['env_infos']])
 
@@ -120,7 +126,6 @@ class FutureObsDictRelabelingBuffer(ReplayBuffer):
 
         actions = flatten_n(actions)
         corner_positions = flatten_n(corner_positions)
-        control_penalties = flatten_n(control_penalties)
         if isinstance(self.action_space, Discrete):
             actions = np.eye(self._action_dim)[actions]
             actions = actions.reshape((-1, self._action_dim))
@@ -154,7 +159,6 @@ class FutureObsDictRelabelingBuffer(ReplayBuffer):
                 self._actions[buffer_slice] = actions[path_slice]
                 self._terminals[buffer_slice] = terminals[path_slice]
                 self._corner_positions[buffer_slice] = corner_positions[path_slice]
-                self._control_penalties[buffer_slice] = control_penalties[path_slice]
                 
                 for key in self.ob_keys_to_save + self.internal_keys:
                     self._obs[key][buffer_slice] = obs[key][path_slice]
@@ -179,7 +183,6 @@ class FutureObsDictRelabelingBuffer(ReplayBuffer):
             slc = np.s_[self._top:self._top + path_len, :]
             self._actions[slc] = actions
             self._terminals[slc] = terminals
-            self._control_penalties[slc] = control_penalties
             self._corner_positions[slc] = corner_positions
             for key in self.ob_keys_to_save + self.internal_keys:
                 self._obs[key][slc] = obs[key]
@@ -231,8 +234,8 @@ class FutureObsDictRelabelingBuffer(ReplayBuffer):
 
         new_obs_dict[self.desired_goal_key] = resampled_goals
         new_next_obs_dict[self.desired_goal_key] = resampled_goals
-        new_obs_dict = postprocess_obs_dict(new_obs_dict)
-        new_next_obs_dict = postprocess_obs_dict(new_next_obs_dict)
+        new_obs_dict = postprocess_obs_dict(new_obs_dict, self.obs_mean, self.obs_std)
+        new_next_obs_dict = postprocess_obs_dict(new_next_obs_dict, self.obs_mean, self.obs_std)
         # resampled_goals must be postprocessed as well
         resampled_goals = new_next_obs_dict[self.desired_goal_key]
 
@@ -244,8 +247,7 @@ class FutureObsDictRelabelingBuffer(ReplayBuffer):
             dict(num_future_goals=num_future_goals)
         )
 
-        control_penalties = self._control_penalties[indices].flatten()
-        new_rewards = new_task_rewards + control_penalties
+        new_rewards = new_task_rewards
 
         new_rewards = new_rewards.reshape(-1, 1)
         new_obs = new_obs_dict[self.observation_key]
@@ -267,8 +269,6 @@ class FutureObsDictRelabelingBuffer(ReplayBuffer):
         if 'robot_observation' in self.internal_keys:
             batch['robot_observations'] = new_obs_dict['robot_observation']
             batch['next_robot_observations'] = new_next_obs_dict['robot_observation']
-        if 'model_params' in self.internal_keys:
-            batch['model_params'] = new_obs_dict['model_params']
 
         return batch
 
@@ -310,13 +310,15 @@ def preprocess_obs_dict(obs_dict):
     return obs_dict
 
 
-def postprocess_obs_dict(obs_dict):
+def postprocess_obs_dict(obs_dict, obs_mean=None, obs_std=None):
     """
     Undo internal replay buffer representation changes: save images as bytes
     """
     for obs_key, obs in obs_dict.items():
         if 'image' in obs_key and obs is not None:
             obs_dict[obs_key] = normalize_image(obs)
+        if (obs_key == "observation") and (obs is not None) and (obs_mean is not None) and (obs_std is not None):
+            obs_dict[obs_key] = (obs - obs_mean) / (obs_std + 1e-8)
     return obs_dict
 
 

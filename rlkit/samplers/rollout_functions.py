@@ -115,7 +115,7 @@ def rollout(
     while path_length < max_path_length:
         raw_obs.append(o)
         o_for_agent = preprocess_obs_for_policy_fn(o)
-        a, agent_info, aux_output = agent.get_action(
+        a, agent_info, _ = agent.get_action(
             o_for_agent, **get_action_kwargs)
 
         if use_demos:
@@ -129,7 +129,7 @@ def rollout(
         if full_o_postprocess_func:
             full_o_postprocess_func(env, agent, o)
 
-        next_o, r, d, env_info = env.step(a.copy(), aux_output.copy())
+        next_o, r, d, env_info = env.step(a.copy())
 
         #cv2.imshow("demo", next_o['image'].reshape((100,100)))
         #cv2.waitKey(1)

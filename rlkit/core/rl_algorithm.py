@@ -66,11 +66,10 @@ class BaseRLAlgorithm(object, metaclass=abc.ABCMeta):
 
     def _end_epoch(self, epoch, save_params=False):
         snapshot = self._get_snapshot()
-        # TODO: figure out below, only log tb for now
-        # if save_params:
-        #logger.save_itr_params(epoch, snapshot)
+        if save_params:
+            logger.save_itr_params(epoch, snapshot)
         # gt.stamp('saving')
-        # self._log_stats(epoch)
+        self._log_stats(epoch)
 
         self._log_exploration_tb_stats(epoch)
 
@@ -111,8 +110,8 @@ class BaseRLAlgorithm(object, metaclass=abc.ABCMeta):
     def _log_exploration_tb_stats(self, epoch):
 
         expl_paths = self.expl_data_collector.get_epoch_paths()
-        info_metrics = ["task_reward", "reward", 'is_success', "delta_size_penalty", "scaled_delta_size_penalty",
-                    "cosine_penalty", "scaled_cosine_penalty", "ate_penalty", "scaled_ate_penalty", "control_penalty"]
+        info_metrics = ["reward", 'is_success', "delta_size", "ctrl_error", "corner_sum_error", "corner_0", "corner_1", "corner_2", "corner_3"]
+
 
         for metric in info_metrics:
             self.writer.add_scalar(f'expl/{metric}', eval_util.get_generic_path_information(expl_paths)[
@@ -215,7 +214,6 @@ class BaseRLAlgorithm(object, metaclass=abc.ABCMeta):
         """
         Misc
         """
-        gt.stamp('logging')
 
         logger.record_dict(_get_epoch_timings())
         logger.record_tabular('Epoch', epoch)

@@ -273,9 +273,7 @@ class Logger(object):
         wh = kwargs.pop("write_header", None)
         if len(self._tabular) > 0:
             if self._log_tabular_only:
-                #TODO: what
-                pass
-                # self.table_printer.print_tabular(self._tabular)
+                self.table_printer.print_tabular(self._tabular)
             else:
                 for line in tabulate(self._tabular).split('\n'):
                     self.log(line, *args, **kwargs)
