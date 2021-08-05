@@ -317,8 +317,10 @@ def postprocess_obs_dict(obs_dict, obs_mean=None, obs_std=None):
     for obs_key, obs in obs_dict.items():
         if 'image' in obs_key and obs is not None:
             obs_dict[obs_key] = normalize_image(obs)
+        '''
         if (obs_key == "observation") and (obs is not None) and (obs_mean is not None) and (obs_std is not None):
             obs_dict[obs_key] = (obs - obs_mean) / (obs_std + 1e-8)
+        '''
     return obs_dict
 
 

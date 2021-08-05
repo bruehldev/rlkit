@@ -152,7 +152,7 @@ class BatchRLAlgorithm(BaseRLAlgorithm, metaclass=abc.ABCMeta):
                 collection_time = collection_done - start_cycle
 
                 self.replay_buffer.add_paths(new_expl_paths)
-                self.replay_buffer.update_obs_mean_std()
+                #self.replay_buffer.update_obs_mean_std()
                 print("Took to collect:", collection_time, "buffer size:", self.replay_buffer._size)
                 train_start = time.time()
 
