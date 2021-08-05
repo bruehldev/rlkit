@@ -75,8 +75,8 @@ def vec_env_rollout(
 
         path_length += 1
 
-        if len(done_indices) == processes:
-            break
+        #if len(done_indices) == processes:
+        #    break
 
         o = next_o
 

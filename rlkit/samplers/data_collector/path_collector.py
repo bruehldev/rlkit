@@ -198,6 +198,7 @@ class VectorizedKeyPathCollector(MdpPathCollector):
         self._additional_keys = additional_keys
         self._goal_sampling_mode = goal_sampling_mode
         self.demo_divider=demo_divider
+        self.processes=processes
 
     def collect_new_paths(
             self,
@@ -208,9 +209,7 @@ class VectorizedKeyPathCollector(MdpPathCollector):
     ):
         self._env.goal_sampling_mode = self._goal_sampling_mode
         paths = []
-        num_steps_collected = 0
-
-        while num_steps_collected < num_steps:
+        for _ in range(int(num_steps/(self.processes*max_path_length))):
             collected_paths = self._rollout_fn(
                 self._env,
                 self._policy,
@@ -219,16 +218,10 @@ class VectorizedKeyPathCollector(MdpPathCollector):
                 demo_paths=self.demo_paths,
                 demo_divider=self.demo_divider
             )
-            collected_paths_len = 0
-            for path in collected_paths:
-                collected_paths_len += len(path['actions'])
-
-            num_steps_collected += collected_paths_len
             paths += collected_paths
 
-        # TODO: Above gives too many extra paths if early dones, which is ok ish
         self._num_paths_total += len(paths)
-        self._num_steps_total += num_steps_collected
+        self._num_steps_total += len(paths)*max_path_length
         stripped_paths = []
         for path in paths:
             stripped_path = dict(
