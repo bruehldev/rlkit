@@ -210,7 +210,6 @@ class VectorizedKeyPathCollector(MdpPathCollector):
         self._env.goal_sampling_mode = self._goal_sampling_mode
         paths = []
 
-        print("Vec iters", num_steps, self.processes, max_path_length, num_steps/(self.processes*max_path_length))
         for i in range(int(num_steps/(self.processes*max_path_length))):
             collected_paths = self._rollout_fn(
                 self._env,
@@ -221,7 +220,6 @@ class VectorizedKeyPathCollector(MdpPathCollector):
                 demo_divider=self.demo_divider
             )
             paths += collected_paths
-            print("Vectorized collect", i, len(collected_paths), len(collected_paths[0]['actions']))
 
         self._num_paths_total += len(paths)
         self._num_steps_total += len(paths)*max_path_length
