@@ -5,6 +5,7 @@ from rlkit.core import eval_util
 from rlkit.data_management.replay_buffer import ReplayBuffer
 from rlkit.samplers.data_collector import PathCollector
 from rlkit.samplers.eval_suite.utils import create_base_epoch_directory
+from rlkit.core import logger, eval_util
 import time
 import glob
 import os
@@ -172,6 +173,11 @@ class BatchRLAlgorithm(BaseRLAlgorithm, metaclass=abc.ABCMeta):
                 print("Dumped models")
 
             eval_stats = self.eval_suite.run_evaluations(epoch)
+
+            logger.record_dict(
+                eval_stats,
+                prefix='suite/'
+            )
             self.log_test_suite_tb_stats(epoch, eval_stats)
             self._end_epoch(epoch)
             print("Seconds since start", time.time() - start_time)
