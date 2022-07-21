@@ -6,7 +6,7 @@ import pandas as pd
 import os
 from rlkit.samplers.eval_suite.utils import get_obs_preprocessor, create_real_corner_image_directories
 import copy
-from clothmanip.utils.utils import get_keys_and_dims
+from utils.general import get_keys_and_dims
 import cv2
 from collections import deque
 

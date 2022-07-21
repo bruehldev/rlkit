@@ -32,11 +32,12 @@ ignoring most of these things and only using them on an as-needed basis.
 General doodad settings.
 """
 CODE_DIRS_TO_MOUNT = [
-    rlkit_project_dir,
+    # rlkit_project_dir,
     # '/home/user/python/module/one', Add more paths as needed
 ]
 
-HOME = os.getenv('HOME') if os.getenv('HOME') is not None else os.getenv("USERPROFILE")
+HOME = os.getenv('HOME') if os.getenv(
+    'HOME') is not None else os.getenv("USERPROFILE")
 
 DIR_AND_MOUNT_POINT_MAPPINGS = [
     dict(

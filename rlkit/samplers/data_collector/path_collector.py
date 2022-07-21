@@ -9,7 +9,6 @@ from rlkit.samplers.rollout_functions import rollout
 from rlkit.samplers.async_rollout_functions import vec_env_rollout
 
 
-
 class MdpPathCollector(PathCollector):
     def __init__(
             self,
@@ -18,7 +17,6 @@ class MdpPathCollector(PathCollector):
             max_num_epoch_paths_saved=None,
             render=False,
             render_kwargs=None,
-            num_pre_demos=0,
             demo_paths=[],
             rollout_fn=rollout,
             save_env_in_snapshot=False,  # WTFFF
@@ -33,7 +31,6 @@ class MdpPathCollector(PathCollector):
         self._render = render
         self._render_kwargs = render_kwargs
         self._rollout_fn = rollout_fn
-        self.num_pre_demos = num_pre_demos
         self.demo_paths = demo_paths
 
         self._num_steps_total = 0
@@ -49,21 +46,12 @@ class MdpPathCollector(PathCollector):
     ):
         paths = []
         num_steps_collected = 0
-        demo_tries = 0
-        demo_successes = 0
         while num_steps_collected < num_steps:
             max_path_length_this_loop = max_path_length
-            '''
-            min(  
-                max_path_length,
-                num_steps - num_steps_collected,
-            )
-            '''
 
             path = self._rollout_fn(
                 self._env,
                 self._policy,
-                use_demos=self.num_pre_demos > 0,
                 demo_paths=self.demo_paths,
                 max_path_length=max_path_length_this_loop,
                 render=self._render,
@@ -76,21 +64,9 @@ class MdpPathCollector(PathCollector):
                     and discard_incomplete_paths
             ):
                 break
-            
-            if self.num_pre_demos > 0:
-                demo_tries += 1
-                successes = np.array([info['is_success']
-                                      for info in path['env_infos']])
-                if not np.any(successes):
-                    print("Not successful demo", len(paths), demo_successes, "/", demo_tries)
-                else:
-                    demo_successes += 1
-                    print("Demo success", len(paths), demo_successes, "/", demo_tries)
-                    num_steps_collected += path_len
-                    paths.append(path)
-            else:
-                num_steps_collected += path_len
-                paths.append(path)
+
+            num_steps_collected += path_len
+            paths.append(path)
         self._num_paths_total += len(paths)
         self._num_steps_total += num_steps_collected
         self._epoch_paths.extend(paths)
@@ -168,6 +144,7 @@ class KeyPathCollector(MdpPathCollector):
         )
         return snapshot
 
+
 class VectorizedKeyPathCollector(MdpPathCollector):
     def __init__(
             self,
@@ -197,8 +174,8 @@ class VectorizedKeyPathCollector(MdpPathCollector):
         self._desired_goal_key = desired_goal_key
         self._additional_keys = additional_keys
         self._goal_sampling_mode = goal_sampling_mode
-        self.demo_divider=demo_divider
-        self.processes=processes
+        self.demo_divider = demo_divider
+        self.processes = processes
 
     def collect_new_paths(
             self,

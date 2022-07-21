@@ -200,7 +200,8 @@ def create_log_dir(
     if base_log_dir is None:
         base_log_dir = conf.LOCAL_LOG_DIR
     if include_exp_prefix_sub_dir:
-        log_dir = osp.join(base_log_dir, exp_prefix.replace("_", "-"), exp_name)
+        log_dir = osp.join(
+            base_log_dir, exp_prefix.replace("_", "-"), exp_name)
     else:
         log_dir = osp.join(base_log_dir, exp_name)
     if osp.exists(log_dir):
@@ -385,6 +386,7 @@ def query_yes_no(question, default="yes"):
             sys.stdout.write("Please respond with 'yes' or 'no' "
                              "(or 'y' or 'n').\n")
 
+
 """
 Below is doodad-specific code
 """
@@ -399,7 +401,8 @@ try:
         mount.MountLocal(local_dir=REPO_DIR, pythonpath=True),
     ]
     for code_dir in conf.CODE_DIRS_TO_MOUNT:
-        CODE_MOUNTS.append(mount.MountLocal(local_dir=code_dir, pythonpath=True))
+        CODE_MOUNTS.append(mount.MountLocal(
+            local_dir=code_dir, pythonpath=True))
 
     NON_CODE_MOUNTS = []
     for non_code_mapping in conf.DIR_AND_MOUNT_POINT_MAPPINGS:
@@ -627,7 +630,6 @@ def run_experiment(
     else:
         singularity_image = None
 
-
     """
     Get the mode
     """
@@ -635,7 +637,8 @@ def run_experiment(
     if use_gpu and mode == 'ec2':
         image_id = conf.REGION_TO_GPU_AWS_IMAGE_ID[region]
         if region == 'us-east-1':
-            avail_zone = conf.REGION_TO_GPU_AWS_AVAIL_ZONE.get(region, "us-east-1b")
+            avail_zone = conf.REGION_TO_GPU_AWS_AVAIL_ZONE.get(
+                region, "us-east-1b")
             mode_kwargs['extra_ec2_instance_kwargs'] = dict(
                 Placement=dict(
                     AvailabilityZone=avail_zone,

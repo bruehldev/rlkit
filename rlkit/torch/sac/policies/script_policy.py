@@ -1,7 +1,4 @@
 import torch
-from clothmanip.utils.utils import get_variant, argsparser
-from clothmanip.envs.cloth import ClothEnvPickled as ClothEnv
-from rlkit.envs.wrappers import NormalizedBoxEnv
 from rlkit.pythonplusplus import identity
 import numpy as np
 from torch import nn
@@ -13,8 +10,7 @@ from typing import Tuple
 from rlkit.torch.sac.policies.base import (
     TorchStochasticPolicy
 )
-import cv2
-import copy
+
 
 class ScriptPolicy(torch.nn.Module):
     def __init__(self,
@@ -154,14 +150,6 @@ class ScriptPolicy(torch.nn.Module):
                             self.input_height,
                             self.input_width)
         
-        '''
-        image = copy.deepcopy(h[0].cpu().numpy().reshape(-1,100,100))[0]
-        print("net image", image.shape, image)
-        cv2.imshow("net", image)
-        cv2.waitKey(1)
-        cv2.imwrite('/home/clothmanip/robotics/cloth_real_runs/appearance_optimization/cnn/example.png', image)
-        print("Save image")
-        '''
 
         h = self.apply_forward_conv(h)
         h = h.view(h.size(0), -1)

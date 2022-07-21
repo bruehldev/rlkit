@@ -1,9 +1,6 @@
 import numpy as np
-from gym.spaces import Dict, Discrete
-
+from gym.spaces import Discrete
 from rlkit.data_management.replay_buffer import ReplayBuffer
-import copy
-from clothmanip.utils import task_definitions, reward_calculation
 
 
 class FutureObsDictRelabelingBuffer(ReplayBuffer):
@@ -110,17 +107,13 @@ class FutureObsDictRelabelingBuffer(ReplayBuffer):
         self.obs_mean = np.mean(self._obs["observation"][:self._size], axis=0)
         self.obs_std = np.std(self._obs["observation"][:self._size], axis=0)
 
-
-
     def add_path(self, path):
         obs = path["observations"]
         actions = path["actions"]
         next_obs = path["next_observations"]
         terminals = path["terminals"]
         corner_positions = np.array([info['corner_positions']
-                                      for info in path['env_infos']])
-
-
+                                     for info in path['env_infos']])
 
         path_len = len(terminals)
 
@@ -159,7 +152,7 @@ class FutureObsDictRelabelingBuffer(ReplayBuffer):
                 self._actions[buffer_slice] = actions[path_slice]
                 self._terminals[buffer_slice] = terminals[path_slice]
                 self._corner_positions[buffer_slice] = corner_positions[path_slice]
-                
+
                 for key in self.ob_keys_to_save + self.internal_keys:
                     self._obs[key][buffer_slice] = obs[key][path_slice]
                     self._next_obs[key][buffer_slice] = (
@@ -216,12 +209,11 @@ class FutureObsDictRelabelingBuffer(ReplayBuffer):
             # See https://github.com/vitchyr/rlkit/pull/112 for details.
             next_obs_idxs = (
                 np.random.random(num_future_goals) * possible_future_obs_lens
-            ).astype(np.int)
+            ).astype(int)
             future_obs_idxs = np.array([
                 self._idx_to_future_obs_idx[ids][next_obs_idxs[i]]
                 for i, ids in enumerate(future_indices)
             ])
-
 
             resampled_goals[-num_future_goals:] = self._next_obs[
                 self.achieved_goal_key
@@ -234,8 +226,10 @@ class FutureObsDictRelabelingBuffer(ReplayBuffer):
 
         new_obs_dict[self.desired_goal_key] = resampled_goals
         new_next_obs_dict[self.desired_goal_key] = resampled_goals
-        new_obs_dict = postprocess_obs_dict(new_obs_dict, self.obs_mean, self.obs_std)
-        new_next_obs_dict = postprocess_obs_dict(new_next_obs_dict, self.obs_mean, self.obs_std)
+        new_obs_dict = postprocess_obs_dict(
+            new_obs_dict, self.obs_mean, self.obs_std)
+        new_next_obs_dict = postprocess_obs_dict(
+            new_next_obs_dict, self.obs_mean, self.obs_std)
         # resampled_goals must be postprocessed as well
         resampled_goals = new_next_obs_dict[self.desired_goal_key]
 
