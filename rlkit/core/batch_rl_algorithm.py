@@ -15,6 +15,7 @@ import copy
 import psutil
 import tracemalloc
 import linecache
+from rlkit.torch.sac import policies
 
 
 def bytes2GB(n):
@@ -82,7 +83,8 @@ class BatchRLAlgorithm(BaseRLAlgorithm, metaclass=abc.ABCMeta):
             num_train_loops_per_epoch=1,
             min_num_steps_before_training=0,
             save_policy_every_epoch=1,
-            script_policy=None,
+            env_dims=None,
+            policy_kwargs=None,
             eval_suite=None,
             exploration_env=None,
             evaluation_env=None,
@@ -95,10 +97,8 @@ class BatchRLAlgorithm(BaseRLAlgorithm, metaclass=abc.ABCMeta):
             None,
             replay_buffer,
         )
-        # TODO: fix spaghetti
-        self.task_reward_function = copy.deepcopy(
-            replay_buffer.task_reward_function)
-
+        self.policy_kwargs = policy_kwargs
+        self.env_dims = env_dims
         self.num_demoers = num_demoers
         self.batch_size = batch_size
         self.max_path_length = max_path_length
@@ -109,7 +109,6 @@ class BatchRLAlgorithm(BaseRLAlgorithm, metaclass=abc.ABCMeta):
         self.min_num_steps_before_training = min_num_steps_before_training
         self.save_policy_every_epoch = save_policy_every_epoch
         self.save_folder = save_folder
-        self.script_policy = script_policy
         self.eval_suite = eval_suite
 
     def _train(self):
@@ -160,9 +159,14 @@ class BatchRLAlgorithm(BaseRLAlgorithm, metaclass=abc.ABCMeta):
 
             self.training_mode(False)
 
-            if epoch % self.save_policy_every_epoch == 0:
+            if epoch % self.save_policy_every_epoch == 0 and self.policy_kwargs is not None:
+                script_policy = policies.ScriptPolicy(
+                    output_size=self.env_dims['action_dim'],
+                    added_fc_input_size=self.env_dims['added_fc_input_size'],
+                    **self.policy_kwargs,
+                )
                 dump_models(self.save_folder, epoch,
-                            self.trainer._base_trainer, self.script_policy)
+                            self.trainer._base_trainer, script_policy)
                 print("Dumped models")
 
             eval_stats = self.eval_suite.run_evaluations(epoch)

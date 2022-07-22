@@ -153,7 +153,7 @@ class VectorizedKeyPathCollector(MdpPathCollector):
             desired_goal_key='desired_goal',
             additional_keys=[],
             goal_sampling_mode=None,
-            processes=1,
+            num_processes=1,
             demo_divider=1,
             **kwargs
     ):
@@ -166,7 +166,7 @@ class VectorizedKeyPathCollector(MdpPathCollector):
 
         rollout_fn = partial(
             vec_env_rollout,
-            processes=processes,
+            processes=num_processes,
             preprocess_obs_for_policy_fn=obs_processor,
         )
         super().__init__(*args, rollout_fn=rollout_fn, **kwargs)
@@ -175,7 +175,7 @@ class VectorizedKeyPathCollector(MdpPathCollector):
         self._additional_keys = additional_keys
         self._goal_sampling_mode = goal_sampling_mode
         self.demo_divider = demo_divider
-        self.processes = processes
+        self.processes = num_processes
 
     def collect_new_paths(
             self,

@@ -1,18 +1,25 @@
-import typing
 from typing import List
-from rlkit.samplers.eval_suite.utils import create_base_epoch_directory
 from torch.serialization import save
+from rlkit.samplers.eval_suite.utils import get_obs_preprocessor
 
 
 class EvalTest(object):
-    def __init__(self, env, policy, name, metric_keys, num_runs, variant):
-        self.env = env
+    def __init__(self, env, policy, keys, name, metric_keys, num_runs, save_images_every_epoch, max_path_length, additional_keys, save_blurred_images, frame_stack_size, save_folder):
         self.policy = policy
-        self.num_runs = num_runs
         self.name = name
-        self.base_save_folder = variant['save_folder']
         self.epoch = 0
         self.metric_keys = metric_keys
+
+        self.save_images_every_epoch = save_images_every_epoch
+        self.max_path_length = max_path_length
+        self.obs_preprocessor = get_obs_preprocessor(
+            keys['path_collector_observation_key'], additional_keys, keys['desired_goal_key'])
+        self.save_blurred_images = save_blurred_images
+
+        self.env = env
+        self.num_runs = num_runs
+        self.frame_stack_size = frame_stack_size
+        self.base_save_folder = save_folder
 
     def run_evaluations(self) -> float:
         results = dict()
@@ -34,12 +41,8 @@ class EvalTest(object):
 
 
 class EvalTestSuite(object):
-    def __init__(self, tests: List[EvalTest], save_folder):
+    def __init__(self, tests: List[EvalTest]):
         self.tests = tests
-        self.base_save_folder = save_folder
-
-    def add_evaluation_test(self, test) -> None:
-        self.tests.append(test)
 
     def run_evaluations(self, epoch: int) -> dict:
         results = dict()

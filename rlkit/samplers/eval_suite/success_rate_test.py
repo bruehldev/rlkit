@@ -1,22 +1,13 @@
 from rlkit.samplers.eval_suite.eval_suite import EvalTest
-import typing
 import numpy as np
 import pandas as pd
 import os
-from rlkit.samplers.eval_suite.utils import get_obs_preprocessor, create_regular_image_directories, save_regular_images
+from rlkit.samplers.eval_suite.utils import create_regular_image_directories, save_regular_images
 import copy
 import cv2
 
 
 class SuccessRateTest(EvalTest):
-    def __init__(self, *args, variant, keys, **kwargs):
-        super().__init__(*args, variant=variant, **kwargs)
-        self.save_images_every_epoch = variant['save_images_every_epoch']
-        self.max_path_length = variant['algorithm_kwargs']['max_path_length']
-        self.obs_preprocessor = get_obs_preprocessor(
-            keys['path_collector_observation_key'], variant['path_collector_kwargs']['additional_keys'], keys['desired_goal_key'])
-        self.save_blurred_images = variant['env_kwargs']['randomization_kwargs']['albumentations_randomization']
-
     def single_evaluation(self, eval_number: int) -> dict:
         print(f"{self.name} eval", eval_number)
         trajectory_log = pd.DataFrame()

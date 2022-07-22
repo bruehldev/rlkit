@@ -25,12 +25,14 @@ class FutureObsDictRelabelingBuffer(ReplayBuffer):
             max_size,
             ob_spaces,
             action_space,
+            task_reward_function,
             fraction_goals_rollout_goals=1.0,
             internal_keys=None,
             goal_keys=None,
             observation_key='observation',
             desired_goal_key='desired_goal',
             achieved_goal_key='achieved_goal',
+
     ):
         if internal_keys is None:
             internal_keys = []
@@ -43,7 +45,7 @@ class FutureObsDictRelabelingBuffer(ReplayBuffer):
 
         assert fraction_goals_rollout_goals >= 0
         self.max_size = max_size
-        self.task_reward_function = self.set_task_reward_function(None)
+        self.task_reward_function = task_reward_function
         self.fraction_goals_rollout_goals = fraction_goals_rollout_goals
 
         self.ob_keys_to_save = [
@@ -89,9 +91,6 @@ class FutureObsDictRelabelingBuffer(ReplayBuffer):
         # Let j be any index in self._idx_to_future_obs_idx[i]
         # Then self._next_obs[j] is a valid next observation for observation i
         self._idx_to_future_obs_idx = [None] * max_size
-
-    def set_task_reward_function(self, task_reward_function):
-        self.task_reward_function = task_reward_function
 
     def terminate_episode(self):
         pass
@@ -230,11 +229,12 @@ class FutureObsDictRelabelingBuffer(ReplayBuffer):
             new_obs_dict, self.obs_mean, self.obs_std)
         new_next_obs_dict = postprocess_obs_dict(
             new_next_obs_dict, self.obs_mean, self.obs_std)
-        # resampled_goals must be postprocessed as well
+
         resampled_goals = new_next_obs_dict[self.desired_goal_key]
 
         new_actions = self._actions[indices]
         corner_positions = self._corner_positions[indices]
+
         new_task_rewards = self.task_reward_function(
             new_next_obs_dict[self.achieved_goal_key],
             new_next_obs_dict[self.desired_goal_key],
