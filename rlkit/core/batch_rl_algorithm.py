@@ -145,7 +145,7 @@ class BatchRLAlgorithm(BaseRLAlgorithm, metaclass=abc.ABCMeta):
 
                 self.replay_buffer.add_paths(new_expl_paths)
                 # self.replay_buffer.update_obs_mean_std()
-                print("Took to collect:", collection_time,
+                print("Collection time:", collection_time,
                       "buffer size:", self.replay_buffer._size)
                 train_start = time.time()
 
@@ -155,7 +155,7 @@ class BatchRLAlgorithm(BaseRLAlgorithm, metaclass=abc.ABCMeta):
                     self.trainer.train(train_data)
 
                 train_time = time.time() - train_start
-                print("Took to train", train_time, "Time:", time.asctime())
+                print("Training time:", train_time, "Time:", time.asctime())
 
             self.training_mode(False)
 
@@ -167,7 +167,6 @@ class BatchRLAlgorithm(BaseRLAlgorithm, metaclass=abc.ABCMeta):
                 )
                 dump_models(self.save_folder, epoch,
                             self.trainer._base_trainer, script_policy)
-                print("Dumped models")
 
             eval_stats = self.eval_suite.run_evaluations(epoch)
 
